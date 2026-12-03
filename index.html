@@ -1,0 +1,575 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive OS Visualizer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #172554;
+    color: white;
+    text-align: center;
+    padding: 25px 10px;
+}
+
+header p {
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000012;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: end;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+select, input, button {
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.metric {
+    background: #eff6ff;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+.metric h3 {
+    font-size: 14px;
+    margin: 0 0 10px;
+}
+
+.metric p {
+    font-size: 23px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.chart {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    padding: 12px 0;
+    min-height: 80px;
+}
+
+.block {
+    min-width: 45px;
+    height: 52px;
+    flex-shrink: 0;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid white;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.block small {
+    margin-top: 5px;
+    font-weight: normal;
+}
+
+.p1 { background: #2563eb; }
+.p2 { background: #16a34a; }
+.p3 { background: #9333ea; }
+.p4 { background: #ea580c; }
+.idle { background: #64748b; }
+.cs { background: #dc2626; }
+
+.time-labels {
+    display: flex;
+    position: relative;
+    height: 22px;
+    font-size: 12px;
+}
+
+.time-labels span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    min-width: 650px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+}
+
+th {
+    background: #dbeafe;
+}
+
+tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    font-size: 13px;
+}
+
+.legend span::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    border-radius: 3px;
+}
+
+.legend .lp1::before { background: #2563eb; }
+.legend .lp2::before { background: #16a34a; }
+.legend .lp3::before { background: #9333ea; }
+.legend .lp4::before { background: #ea580c; }
+.legend .lidle::before { background: #64748b; }
+.legend .lcs::before { background: #dc2626; }
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    header h1 { font-size: 23px; }
+    .card { padding: 14px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Interactive OS Visualizer</h1>
+    <p>Round Robin CPU Scheduling Simulator</p>
+</header>
+
+<div class="container">
+
+    <section class="card">
+        <h2>Simulation Settings</h2>
+
+        <div class="controls">
+            <div>
+                <label for="activity">Select Activity</label>
+                <select id="activity">
+                    <option value="1">Activity 1 - No Overhead</option>
+                    <option value="2">Activity 2 - 1 ms Overhead</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="quantum">Time Quantum (ms)</label>
+                <select id="quantum">
+                    <option value="2">2 ms</option>
+                    <option value="3">3 ms</option>
+                    <option value="4">4 ms</option>
+                </select>
+            </div>
+
+            <button onclick="runSimulation()">Run Simulation</button>
+            <button onclick="resetSimulation()" style="background:#475569">
+                Reset
+            </button>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Performance Dashboard</h2>
+        <div class="metrics">
+            <div class="metric">
+                <h3>Average Waiting</h3>
+                <p id="avgWait">--</p>
+                <small>milliseconds</small>
+            </div>
+            <div class="metric">
+                <h3>Average Turnaround</h3>
+                <p id="avgTat">--</p>
+                <small>milliseconds</small>
+            </div>
+            <div class="metric">
+                <h3>Context Switches</h3>
+                <p id="switches">--</p>
+            </div>
+            <div class="metric">
+                <h3>Switching Overhead</h3>
+                <p id="overheadTime">--</p>
+                <small>milliseconds</small>
+            </div>
+            <div class="metric">
+                <h3>CPU Efficiency</h3>
+                <p id="efficiency">--</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>CPU Gantt Chart</h2>
+        <p>Each block shows which process uses the CPU and for how long.</p>
+        <div class="legend">
+            <span class="lp1">P1</span>
+            <span class="lp2">P2</span>
+            <span class="lp3">P3</span>
+            <span class="lp4">P4</span>
+            <span class="lidle">Idle</span>
+            <span class="lcs">Context Switch</span>
+        </div>
+        <div id="gantt" class="chart">
+            Run the simulation to view the chart.
+        </div>
+        <div id="timeLabels" class="time-labels"></div>
+    </section>
+
+    <section class="card">
+        <h2>Process Performance Table</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Process</th>
+                        <th>Arrival</th>
+                        <th>Burst</th>
+                        <th>Completion</th>
+                        <th>Turnaround</th>
+                        <th>Waiting</th>
+                        <th>Response</th>
+                    </tr>
+                </thead>
+                <tbody id="results">
+                    <tr>
+                        <td colspan="7">Click Run Simulation to see results.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Simulation Explanation</h2>
+        <p id="explanation">
+            Select an activity and time quantum, then run the simulation.
+        </p>
+    </section>
+
+</div>
+
+<footer>
+    MCA Operating Systems Mini Project | Round Robin Scheduling
+</footer>
+
+<script>
+const activities = {
+    1: [
+        ["P1", 0, 5],
+        ["P2", 1, 3],
+        ["P3", 2, 4],
+        ["P4", 3, 2]
+    ],
+    2: [
+        ["P1", 0, 5],
+        ["P2", 1, 4],
+        ["P3", 2, 3],
+        ["P4", 3, 2]
+    ]
+};
+
+function simulate(processes, quantum, overhead) {
+    const remaining = {};
+    const arrival = {};
+    const burst = {};
+    const firstStart = {};
+    const completion = {};
+
+    processes.forEach(([p, a, b]) => {
+        remaining[p] = b;
+        arrival[p] = a;
+        burst[p] = b;
+    });
+
+    const ready = [];
+    const timeline = [];
+    let time = 0;
+    let i = 0;
+    let previous = null;
+    let switches = 0;
+
+    function addArrivals(now) {
+        while (i < processes.length && processes[i][1] <= now) {
+            ready.push(processes[i][0]);
+            i++;
+        }
+    }
+
+    while (Object.keys(completion).length < processes.length) {
+        addArrivals(time);
+
+        if (ready.length === 0) {
+            const nextArrival = processes[i][1];
+            timeline.push({
+                label: "Idle",
+                start: time,
+                end: nextArrival
+            });
+            time = nextArrival;
+            addArrivals(time);
+        }
+
+        const current = ready.shift();
+
+        if (previous !== null && current !== previous) {
+            switches++;
+
+            if (overhead > 0) {
+                timeline.push({
+                    label: "CS",
+                    start: time,
+                    end: time + overhead
+                });
+
+                time += overhead;
+                addArrivals(time);
+            }
+        }
+
+        if (firstStart[current] === undefined) {
+            firstStart[current] = time;
+        }
+
+        const start = time;
+        const runTime = Math.min(quantum, remaining[current]);
+
+        time += runTime;
+        remaining[current] -= runTime;
+
+        timeline.push({
+            label: current,
+            start: start,
+            end: time
+        });
+
+        addArrivals(time);
+
+        if (remaining[current] === 0) {
+            completion[current] = time;
+        } else {
+            ready.push(current);
+        }
+
+        previous = current;
+    }
+
+    const rows = processes.map(([p, a, b]) => {
+        const ct = completion[p];
+        const tat = ct - a;
+        const wt = tat - b;
+        const rt = firstStart[p] - a;
+
+        return {
+            process: p,
+            arrival: a,
+            burst: b,
+            completion: ct,
+            turnaround: tat,
+            waiting: wt,
+            response: rt
+        };
+    });
+
+    const totalTime = time;
+    const totalBurst = processes.reduce((sum, p) => sum + p[2], 0);
+    const avgWait = rows.reduce((sum, r) => sum + r.waiting, 0) / rows.length;
+    const avgTat = rows.reduce((sum, r) => sum + r.turnaround, 0) / rows.length;
+
+    return {
+        rows,
+        timeline,
+        avgWait,
+        avgTat,
+        switches,
+        overheadTime: switches * overhead,
+        efficiency: totalTime ? totalBurst / totalTime * 100 : 0,
+        totalTime,
+        quantum,
+        overhead
+    };
+}
+
+function runSimulation() {
+    const activity = document.getElementById("activity").value;
+    const quantum = Number(document.getElementById("quantum").value);
+    const overhead = activity === "1" ? 0 : 1;
+
+    const data = simulate(activities[activity], quantum, overhead);
+
+    document.getElementById("avgWait").textContent =
+        data.avgWait.toFixed(2);
+
+    document.getElementById("avgTat").textContent =
+        data.avgTat.toFixed(2);
+
+    document.getElementById("switches").textContent =
+        data.switches;
+
+    document.getElementById("overheadTime").textContent =
+        data.overheadTime;
+
+    document.getElementById("efficiency").textContent =
+        data.efficiency.toFixed(2) + "%";
+
+    document.getElementById("results").innerHTML =
+        data.rows.map(r => `
+            <tr>
+                <td>${r.process}</td>
+                <td>${r.arrival}</td>
+                <td>${r.burst}</td>
+                <td>${r.completion}</td>
+                <td>${r.turnaround}</td>
+                <td>${r.waiting}</td>
+                <td>${r.response}</td>
+            </tr>
+        `).join("");
+
+    drawGantt(data.timeline, data.totalTime);
+
+    document.getElementById("explanation").textContent =
+        `Activity ${activity}: Time quantum = ${quantum} ms. ` +
+        `Context-switch overhead = ${overhead} ms. ` +
+        `The CPU completed all processes in ${data.totalTime} ms. ` +
+        `Average waiting time is ${data.avgWait.toFixed(2)} ms and ` +
+        `average turnaround time is ${data.avgTat.toFixed(2)} ms.`;
+}
+
+function drawGantt(timeline, totalTime) {
+    const chart = document.getElementById("gantt");
+    const labels = document.getElementById("timeLabels");
+
+    chart.innerHTML = "";
+    labels.innerHTML = "";
+
+    // One proportional time scale for every block.
+    const chartWidth = Math.max(totalTime * 55, 400);
+    chart.style.width = chartWidth + "px";
+    chart.style.minWidth = chartWidth + "px";
+    labels.style.width = chartWidth + "px";
+    labels.style.minWidth = chartWidth + "px";
+
+    timeline.forEach(item => {
+        const duration = item.end - item.start;
+        const block = document.createElement("div");
+
+        block.className = "block " +
+            (item.label === "Idle" ? "idle" :
+             item.label === "CS" ? "cs" :
+             item.label.toLowerCase());
+
+        block.style.width = (duration / totalTime * chartWidth) + "px";
+        block.title =
+            `${item.label}: ${item.start} to ${item.end} ms`;
+
+        block.innerHTML =
+            `${item.label}<small>${duration} ms</small>`;
+
+        chart.appendChild(block);
+    });
+
+    for (let t = 0; t <= totalTime; t++) {
+        const label = document.createElement("span");
+        label.textContent = t;
+        label.style.left = (t / totalTime * chartWidth) + "px";
+        labels.appendChild(label);
+    }
+}
+
+function resetSimulation() {
+    document.getElementById("activity").value = "1";
+    document.getElementById("quantum").value = "2";
+
+    ["avgWait", "avgTat", "switches", "overheadTime", "efficiency"]
+        .forEach(id => document.getElementById(id).textContent = "--");
+
+    document.getElementById("gantt").innerHTML =
+        "Run the simulation to view the chart.";
+
+    document.getElementById("gantt").style.width = "100%";
+    document.getElementById("gantt").style.minWidth = "0";
+    document.getElementById("timeLabels").innerHTML = "";
+    document.getElementById("timeLabels").style.width = "100%";
+    document.getElementById("timeLabels").style.minWidth = "0";
+
+    document.getElementById("results").innerHTML =
+        '<tr><td colspan="7">Click Run Simulation to see results.</td></tr>';
+
+    document.getElementById("explanation").textContent =
+        "Select an activity and time quantum, then run the simulation.";
+}
+</script>
+
+</body>
+</html>
